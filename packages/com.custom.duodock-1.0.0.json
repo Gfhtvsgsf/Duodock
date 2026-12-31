@@ -1,0 +1,70 @@
+{
+ "id": "com.custom.duodock",
+ "name": "DuoDock",
+ "version": "1.0.0",
+ "author": "Custom",
+ "description": "Moves and stacks the dock vertically along the right edge like iPhone Duo.",
+ "section": "Home Screen",
+ "only": "bar",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "Enable Vertical Side Dock",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "side",
+   "title": "Screen Edge",
+   "kind": "choice",
+   "options": [
+    "Right",
+    "Left"
+   ],
+   "default": "Right"
+  },
+  {
+   "key": "dockHeight",
+   "title": "Dock Height (pt)",
+   "kind": "slider",
+   "min": 240,
+   "max": 440,
+   "step": 4,
+   "default": 328
+  },
+  {
+   "key": "dockWidth",
+   "title": "Dock Width (pt)",
+   "kind": "slider",
+   "min": 68,
+   "max": 96,
+   "step": 2,
+   "default": 82
+  },
+  {
+   "key": "yOffset",
+   "title": "Vertical Offset (pt)",
+   "kind": "slider",
+   "min": -120,
+   "max": 120,
+   "step": 4,
+   "default": 0
+  },
+  {
+   "key": "edgeMargin",
+   "title": "Edge Margin (pt)",
+   "kind": "slider",
+   "min": 6,
+   "max": 24,
+   "step": 2,
+   "default": 12
+  },
+  {
+   "key": "hideGlass",
+   "title": "Hide Frosted Background",
+   "kind": "switch",
+   "default": false
+  }
+ ],
+ "script": "let active = true;\n\nfunction getDuoDockFrame() {\n  const w = pref(\"dockWidth\") || 82;\n  const h = pref(\"dockHeight\") || 328;\n  const margin = pref(\"edgeMargin\") || 12;\n  const yOff = pref(\"yOffset\") || 0;\n  const isLeft = pref(\"side\") === \"Left\";\n\n  const x = isLeft ? margin : (device.width - w - margin);\n  const y = ((device.height - h) / 2) + yOff;\n\n  return [x, y, w, h];\n}\n\nfunction layoutDockIconsVertically(dockView) {\n  if (!dockView) return;\n\n  const listViews = views(\"SBIconListView\");\n  const dockFrame = getDuoDockFrame();\n  const dockW = dockFrame[2];\n  const dockH = dockFrame[3];\n\n  for (const list of listViews) {\n    const sv = list.superview();\n    if (!sv) continue;\n    const desc = String(sv.description());\n    if (!desc.includes(\"SBDockView\") && !desc.includes(\"SBRootFolderDock\")) continue;\n\n    list.setFrame_([0, 0, dockW, dockH]);\n\n    const subviews = list.subviews();\n    const icons = [];\n    for (const v of subviews) {\n      const vDesc = String(v.description());\n      if (vDesc.includes(\"SBIconView\")) {\n        icons.push(v);\n      }\n    }\n\n    const count = icons.length;\n    if (count === 0) continue;\n\n    const topBottomPad = 14;\n    const usableH = dockH - (topBottomPad * 2);\n    const slotH = usableH / count;\n\n    for (let i = 0; i < count; i++) {\n      const icon = icons[i];\n      const f = icon.frame();\n      const iw = f[2];\n      const ih = f[3];\n      const ix = (dockW - iw) / 2;\n      const iy = topBottomPad + (slotH * i) + ((slotH - ih) / 2);\n      icon.setFrame_([ix, iy, iw, ih]);\n    }\n  }\n}\n\nfunction applyDuoDock() {\n  const docks = views(\"SBDockView\");\n  const isOn = active && (pref(\"enabled\") !== false);\n  const frame = getDuoDockFrame();\n  const hideGlass = pref(\"hideGlass\") === true;\n\n  for (const dock of docks) {\n    if (isOn) {\n      dock.setFrame_(frame);\n\n      const subs = dock.subviews();\n      for (const s of subs) {\n        const d = String(s.description());\n        if (d.includes(\"MTMaterialView\") || d.includes(\"Platter\")) {\n          s.setHidden_(hideGlass ? 1 : 0);\n          s.setFrame_([0, 0, frame[2], frame[3]]);\n          const layer = s.layer();\n          if (layer) {\n            layer.setCornerRadius_(frame[2] / 2);\n          }\n        }\n      }\n      layoutDockIconsVertically(dock);\n    } else {\n      dock.setNeedsLayout();\n      dock.layoutIfNeeded();\n    }\n  }\n}\n\nhook(\"SBDockView\", \"layoutSubviews\", (self, orig) => {\n  orig();\n  if (active && (pref(\"enabled\") !== false)) {\n    const frame = getDuoDockFrame();\n    self.setFrame_(frame);\n    layoutDockIconsVertically(self);\n  }\n});\n\nhook(\"SBRootFolderView\", \"layoutSubviews\", (self, orig) => {\n  orig();\n  if (active && (pref(\"enabled\") !== false)) {\n    applyDuoDock();\n  }\n});\n\nonPrefs(() => {\n  applyDuoDock();\n});\n\nonSwitch((on) => {\n  active = on;\n  applyDuoDock();\n});\n\nafter(0.5, () => {\n  applyDuoDock();\n});\n"
+}
