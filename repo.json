@@ -1,0 +1,17 @@
+{
+ "name": "DuoDock Source",
+ "description": "Custom jinsb source featuring DuoDock for non-Duo iPhones.",
+ "packages": [
+  {
+   "id": "com.custom.duodock",
+   "name": "DuoDock",
+   "version": "1.0.0",
+   "author": "Custom",
+   "description": "Moves and stacks the dock vertically along the right edge like iPhone Duo.",
+   "section": "Home Screen",
+   "only": "bar",
+   "file": "packages/com.custom.duodock-1.0.0.json",
+   "sha256": "ea395030117392e389985f3c9d8c217706b3d7a52d2ebeff8f95e68af7a584d7"
+  }
+ ]
+}
